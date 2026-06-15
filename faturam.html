@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teklifim — Teklif ve Proforma Oluşturucu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ── Tokens ── */
+  :root{
+    --ink:#0f172a;--ink-soft:#64748b;--ink-muted:#94a3b8;
+    --line:#e2e8f0;
+    --surface:#f1f5f9;--paper:#ffffff;
+    --accent:#3b5bdb;--accent-soft:#eef2ff;--accent-strong:#2742b8;
+    --ok:#059669;--radius:14px;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.04),0 2px 6px rgba(15,23,42,.05);
+    --shadow:0 1px 3px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.08);
+    --shadow-lg:0 4px 8px rgba(15,23,42,.05),0 20px 48px rgba(15,23,42,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--surface);
+    line-height:1.5;-webkit-font-smoothing:antialiased;transition:background .3s}
+  ::placeholder{color:var(--ink-muted);font-weight:400}
+
+  /* ── Topbar ── */
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;
+    gap:8px;flex-wrap:wrap;padding:10px 24px;
+    background:rgba(255,255,255,.97);backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+    box-shadow:0 1px 0 var(--line),0 2px 12px rgba(15,23,42,.04)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;
+    letter-spacing:-.03em;font-size:16px;margin-right:4px}
+  .brand .mark{width:30px;height:30px;border-radius:9px;
+    background:linear-gradient(135deg,var(--accent-strong),var(--accent));
+    display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px;
+    box-shadow:0 2px 8px rgba(59,91,219,.3)}
+  .toggle{display:inline-flex;background:var(--surface);border:1px solid var(--line);
+    border-radius:999px;padding:3px}
+  .toggle button{border:0;background:transparent;cursor:pointer;font:inherit;
+    font-weight:600;font-size:12.5px;color:var(--ink-soft);padding:5px 14px;
+    border-radius:999px;transition:.15s;white-space:nowrap}
+  .toggle button.active{background:var(--paper);color:var(--ink);
+    box-shadow:0 1px 3px rgba(15,23,42,.1),0 1px 8px rgba(15,23,42,.06)}
+  .lang-toggle{display:inline-flex;background:var(--surface);border:1px solid var(--line);
+    border-radius:999px;padding:2px}
+  .lang-toggle button{border:0;background:transparent;cursor:pointer;font:inherit;
+    font-weight:700;font-size:11px;color:var(--ink-soft);padding:5px 10px;
+    border-radius:999px;transition:.15s;letter-spacing:.06em}
+  .lang-toggle button.active{background:var(--paper);color:var(--ink);
+    box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  .themes{display:flex;gap:5px;align-items:center;padding:0 3px}
+  .theme-dot{width:20px;height:20px;border-radius:50%;border:2.5px solid transparent;
+    outline:none;cursor:pointer;padding:0;transition:.15s;flex-shrink:0}
+  .theme-dot:hover{transform:scale(1.2)}
+  .theme-dot.active{outline:2.5px solid var(--ink);outline-offset:2px}
+  .save-ind{font-size:11.5px;color:var(--ok);font-weight:600;opacity:0;
+    transition:opacity .4s;white-space:nowrap}
+  .save-ind.show{opacity:1}
+  .spacer{flex:1}
+  .btn{border:0;cursor:pointer;font:inherit;font-weight:600;font-size:13px;
+    padding:8px 16px;border-radius:10px;transition:.15s;white-space:nowrap}
+  .btn-primary{background:var(--accent);color:#fff;
+    box-shadow:0 1px 2px rgba(59,91,219,.2),0 4px 14px rgba(59,91,219,.22)}
+  .btn-primary:hover{background:var(--accent-strong);transform:translateY(-1px);
+    box-shadow:0 2px 4px rgba(59,91,219,.2),0 8px 20px rgba(59,91,219,.28)}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line)}
+  .btn-ghost:hover{background:var(--surface);color:var(--ink)}
+  .btn-new{background:var(--accent-soft);color:var(--accent);border:1px solid rgba(59,91,219,.15)}
+  .btn-new:hover{background:var(--accent);color:#fff;border-color:transparent}
+
+  /* ── Drafts dropdown ── */
+  .drafts-wrap{position:relative}
+  .drafts-panel{display:none;position:absolute;top:calc(100% + 10px);right:0;
+    width:320px;background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow-lg);z-index:100;overflow:hidden}
+  .drafts-panel.open{display:block}
+  .drafts-head{padding:10px 14px;border-bottom:1px solid var(--line)}
+  .drafts-head input{width:100%;font:inherit;font-size:13px;color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface)}
+  .drafts-head input:focus{outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);background:var(--paper)}
+  .btn-sm{padding:7px 12px;font-size:12px;border-radius:8px}
+  .drafts-body{max-height:270px;overflow-y:auto;padding:6px}
+  .draft-item{display:flex;align-items:center;gap:8px;padding:9px 8px;
+    border-radius:9px;cursor:pointer;transition:.12s}
+  .draft-item:hover{background:var(--surface)}
+  .draft-info{flex:1;min-width:0}
+  .draft-name{font-weight:600;font-size:13px;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .draft-date{font-size:11px;color:var(--ink-muted);margin-top:1px}
+  .draft-rm{border:0;background:transparent;color:var(--ink-muted);
+    cursor:pointer;padding:4px 6px;border-radius:6px;font-size:15px;
+    line-height:1;transition:.12s;flex-shrink:0}
+  .draft-rm:hover{background:#fef2f2;color:#dc2626}
+  .drafts-empty{padding:24px 14px;text-align:center;color:var(--ink-muted);
+    font-size:13px;font-style:italic}
+  .draft-rename-input{font:inherit;font-size:13px;font-weight:600;color:var(--ink);
+    border:1px solid var(--accent);border-radius:6px;padding:2px 6px;
+    background:var(--paper);box-shadow:0 0 0 3px var(--accent-soft);
+    width:100%;outline:none}
+
+  /* ── Templates dropdown ── */
+  .tpl-wrap{position:relative}
+  .tpl-panel{display:none;position:absolute;top:calc(100% + 10px);right:0;
+    width:330px;background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow-lg);z-index:100;overflow:hidden}
+  .tpl-panel.open{display:block}
+  .tpl-head{padding:12px 16px;border-bottom:1px solid var(--line);
+    font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--ink-soft)}
+  .tpl-body{max-height:385px;overflow-y:auto;padding:6px}
+  .tpl-item{display:flex;align-items:center;gap:10px;padding:9px 10px;
+    border-radius:10px;cursor:pointer;transition:.12s;border:1px solid transparent}
+  .tpl-item:hover{background:var(--surface);border-color:var(--line)}
+  .tpl-icon{font-size:20px;width:32px;text-align:center;flex-shrink:0}
+  .tpl-name{font-weight:700;font-size:13px;color:var(--ink)}
+  .tpl-desc{font-size:11px;color:var(--ink-soft);margin-top:1px}
+
+  /* ── Layout ── */
+  .app{display:grid;grid-template-columns:minmax(360px,1fr) minmax(430px,1.1fr);
+    gap:28px;max-width:1340px;margin:0 auto;padding:28px 24px 80px;align-items:start}
+
+  /* ── Form Panel ── */
+  .panel{background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .form{padding:0}
+  .group{padding:20px 22px;border-bottom:1px solid var(--line)}
+  .group:last-child{border-bottom:0}
+  .group-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .group h3,.group-head h3{font-size:10px;text-transform:uppercase;letter-spacing:.11em;
+    color:var(--ink-muted);font-weight:700;
+    display:flex;align-items:center;gap:7px}
+  .group h3::before,.group-head h3::before{content:"";display:inline-block;
+    width:3px;height:11px;background:var(--accent);border-radius:2px;opacity:.55;flex-shrink:0}
+  .row{display:grid;gap:11px}
+  .row.two{grid-template-columns:1fr 1fr}
+  .row.three{grid-template-columns:1fr 1fr 1fr}
+  label.field{display:block}
+  label.field span{display:block;font-size:11.5px;color:var(--ink-soft);
+    margin-bottom:5px;font-weight:600}
+  input,textarea,select{width:100%;font:inherit;font-size:13.5px;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line);border-radius:9px;
+    padding:9px 11px;
+    transition:border-color .15s,box-shadow .15s,background .15s}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);background:var(--paper)}
+  textarea{resize:vertical;min-height:58px}
+
+  /* logo & sign */
+  .logo-area,.sign-area{display:flex;align-items:center;gap:9px;margin-top:4px;flex-wrap:wrap}
+  .logo-thumb,.sign-thumb{max-height:42px;max-width:108px;object-fit:contain;
+    border-radius:7px;border:1px solid var(--line);background:var(--surface)}
+  .logo-upload-lbl{display:inline-flex;align-items:center;gap:5px;
+    padding:7px 13px;border:1.5px dashed var(--line);border-radius:9px;
+    cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--accent);
+    background:transparent;transition:.15s}
+  .logo-upload-lbl:hover{background:var(--accent-soft);border-color:var(--accent)}
+  .logo-upload-lbl input{display:none}
+  .logo-rm{border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+    padding:7px 11px;border-radius:9px;cursor:pointer;font:inherit;
+    font-size:12px;font-weight:600;transition:.15s}
+  .logo-rm:hover{border-color:#fca5a5;color:#dc2626;background:#fef2f2}
+  .logo-size-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+  .logo-size-row span{font-size:11px;color:var(--ink-soft);font-weight:500;white-space:nowrap}
+  .logo-size-row input[type=range]{flex:1;height:4px;accent-color:var(--accent);cursor:pointer}
+  .logo-size-val{min-width:34px;text-align:right;font-size:12px;font-weight:600;color:var(--ink-soft)}
+
+  /* customer row */
+  .customer-row{display:flex;gap:7px;align-items:center;margin-bottom:12px}
+  .customer-row select{flex:1;font-size:13px}
+  .btn-xs{border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+    padding:7px 12px;border-radius:9px;cursor:pointer;font:inherit;
+    font-size:12px;font-weight:600;transition:.15s;white-space:nowrap;flex-shrink:0}
+  .btn-xs:hover{background:var(--surface);color:var(--ink)}
+  .btn-xs.del:hover{border-color:#fca5a5;color:#dc2626;background:#fef2f2}
+
+  /* due chips */
+  .due-chips{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap}
+  .due-chip{border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+    padding:3px 9px;border-radius:999px;cursor:pointer;font:inherit;
+    font-size:11px;font-weight:600;transition:.15s}
+  .due-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+  /* items */
+  .item{border:1px solid var(--line);border-radius:10px;padding:11px;
+    margin-bottom:9px;background:var(--paper);
+    transition:border-color .15s,box-shadow .15s}
+  .item:hover{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .item-line1{display:flex;gap:6px;margin-bottom:8px}
+  .item-line1 input{flex:1}
+  .item-line2{display:grid;grid-template-columns:56px 1fr 88px 58px;gap:6px}
+  .item-line2 select,.item-line2 input{font-size:13px;padding:7px 8px}
+  .item .rm,.item .cp{border:1px solid var(--line);background:var(--paper);
+    width:34px;height:38px;border-radius:9px;cursor:pointer;font-size:15px;
+    line-height:1;transition:.15s;flex-shrink:0;color:var(--ink-soft)}
+  .item .rm:hover{border-color:#fca5a5;color:#dc2626;background:#fef2f2}
+  .item .cp:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .item .mv{border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+    width:26px;height:38px;border-radius:9px;cursor:pointer;font-size:13px;
+    line-height:1;transition:.15s;flex-shrink:0}
+  .item .mv:hover:not([disabled]){border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .item .mv[disabled]{opacity:.2;cursor:default}
+  .item-col-labels{display:grid;grid-template-columns:56px 1fr 88px 58px;gap:6px;
+    font-size:10px;color:var(--ink-muted);font-weight:700;margin-bottom:6px;
+    padding:0 1px;letter-spacing:.04em;text-transform:uppercase}
+  .add{margin-top:4px;border:1.5px dashed var(--line);background:transparent;
+    color:var(--accent);width:100%;padding:9px;border-radius:10px;cursor:pointer;
+    font:inherit;font-weight:600;font-size:13px;transition:.15s}
+  .add:hover{background:var(--accent-soft);border-color:var(--accent)}
+
+  /* chips */
+  .chips-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+  .vat-chip,.pay-chip{border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+    padding:5px 11px;border-radius:999px;cursor:pointer;font:inherit;
+    font-size:12px;font-weight:600;transition:.15s}
+  .vat-chip:hover,.pay-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .vat-chip.active,.pay-chip.active{border-color:var(--accent);color:var(--accent);
+    background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+  .vat-wrap{display:flex;flex-direction:column;gap:7px}
+  .vat-apply-all{border:0;background:transparent;color:var(--ink-soft);
+    cursor:pointer;font:inherit;font-size:11px;font-weight:600;
+    text-decoration:underline;padding:0;transition:.15s}
+  .vat-apply-all:hover{color:var(--accent)}
+
+  /* discount */
+  .discount-check{display:flex;align-items:center;gap:7px;cursor:pointer;
+    font-size:14px;font-weight:500;color:var(--ink)}
+  .discount-check input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .discount-inputs{margin-top:12px}
+
+  /* ── Preview ── */
+  .preview-wrap{position:sticky;top:68px}
+
+  /* ── Sheet (document) ── */
+  .sheet{background:var(--paper);color:var(--ink);
+    border:1px solid var(--line);border-top:4px solid var(--accent);
+    border-radius:var(--radius);box-shadow:var(--shadow-lg);
+    padding:38px 40px;font-size:13px}
+
+  .doc-head{display:flex;justify-content:space-between;align-items:flex-start;
+    gap:20px;margin-bottom:26px}
+  .doc-logo{object-fit:contain;display:block;margin-bottom:8px}
+  .doc-from .name{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .doc-from .meta{color:var(--ink-soft);font-size:12px;white-space:pre-line;margin-top:4px;line-height:1.55}
+
+  .doc-title{text-align:right;flex-shrink:0}
+  .doc-title .kind{font-size:26px;font-weight:900;letter-spacing:-.03em;
+    color:var(--accent);text-transform:uppercase;line-height:1}
+  .doc-title .num{color:var(--ink-soft);font-size:11.5px;margin-top:7px;
+    font-weight:500;letter-spacing:.01em}
+
+  .parties{display:flex;justify-content:space-between;gap:24px;margin-bottom:24px;
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:14px 18px}
+  .party h4{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--ink-muted);margin-bottom:5px;font-weight:700}
+  .party .name{font-weight:700;font-size:14px}
+  .party .det{color:var(--ink-soft);font-size:12px;white-space:pre-line;margin-top:2px}
+  .dates{text-align:right;color:var(--ink-soft);font-size:12px;flex-shrink:0;line-height:1.75}
+  .dates b{color:var(--ink);font-weight:600}
+
+  table{width:100%;border-collapse:collapse;margin:8px 0 16px}
+  thead th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--ink-soft);font-weight:700;padding:8px 6px;border-bottom:2px solid var(--ink)}
+  thead th.r,tbody td.r{text-align:right}
+  tbody tr:nth-child(even){background:var(--surface)}
+  tbody td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody td.desc{font-weight:500}
+  tbody tr:last-child td{border-bottom:0}
+
+  .totals{display:flex;justify-content:flex-end;margin-top:6px}
+  .totals table{width:auto;min-width:240px;margin:0}
+  .totals td{padding:6px 4px;border:0;font-size:13px}
+  .totals td.lbl{color:var(--ink-soft);text-align:right;padding-right:20px}
+  .totals td.val{text-align:right;font-weight:600;white-space:nowrap}
+  .totals tr.discount-row td{color:var(--ok)}
+  .totals tr.sep td{padding:0;height:1px;background:var(--line)}
+  .totals tr.grand td{font-size:15px;font-weight:800;
+    border-top:2px solid var(--ink);padding-top:10px;color:var(--ink)}
+  .totals tr.grand td.val{color:var(--accent)}
+  /* bank info */
+  .doc-bank{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  .doc-bank h4{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--ink-muted);margin-bottom:7px;font-weight:700}
+  .bank-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px}
+  .bank-grid .bl{color:var(--ink-soft);font-weight:600}
+  .bank-grid .bv{color:var(--ink)}
+  /* payment terms */
+  .doc-payment{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .doc-payment h4{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--ink-muted);margin-bottom:4px;font-weight:700}
+  .doc-payment p{color:var(--ink-soft);font-size:12px;white-space:pre-line}
+  /* notes */
+  .doc-notes{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+  .doc-notes h4{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--ink-muted);margin-bottom:4px;font-weight:700}
+  .doc-notes p{color:var(--ink-soft);font-size:12px;white-space:pre-line}
+  .empty-note{color:var(--ink-muted);font-style:italic}
+  /* signature */
+  .doc-sig{margin-top:26px;display:flex;justify-content:flex-end}
+  .doc-sig-box{text-align:center}
+  .doc-sig-box img{max-height:70px;max-width:160px;object-fit:contain;
+    display:block;margin:0 auto 8px}
+  .doc-sig-box span{display:block;font-size:10px;color:var(--ink-soft);
+    border-top:1px solid var(--line);padding-top:5px;min-width:130px;letter-spacing:.04em}
+  /* legal */
+  .legal{margin-top:18px;padding-top:13px;border-top:1px dashed var(--line);
+    color:var(--ink-muted);font-size:10px;font-style:italic;text-align:center;line-height:1.5}
+
+  /* ── Responsive ── */
+  @media(max-width:920px){
+    .app{grid-template-columns:1fr;gap:18px}
+    .preview-wrap{position:static}
+  }
+  /* ── Print ── */
+  @media print{
+    body{background:#fff}
+    .topbar,.form-panel,.add,.item .rm,.item .cp,.item .mv{display:none!important}
+    .app{display:block;max-width:none;padding:0;margin:0}
+    .preview-wrap{position:static}
+    .sheet{border:0;border-top:3px solid var(--accent);
+      box-shadow:none;border-radius:0;padding:0;font-size:12px}
+    @page{margin:14mm}
+  }
+</style>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GK10D13DVD"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-GK10D13DVD');
+</script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="mark">₺</span> Teklifim</div>
+  <div class="toggle" id="kindToggle">
+    <button data-kind="Teklif" class="active">Teklif</button>
+    <button data-kind="Proforma Fatura">Proforma Fatura</button>
+  </div>
+  <div class="themes" id="themePicker">
+    <button class="theme-dot active" data-theme="mavi"  style="background:#3b5bdb" title="Mavi"></button>
+    <button class="theme-dot"        data-theme="yesil" style="background:#0d9488" title="Yeşil"></button>
+    <button class="theme-dot"        data-theme="mor"   style="background:#7c3aed" title="Mor"></button>
+    <button class="theme-dot"        data-theme="gul"   style="background:#e11d48" title="Gül Kurusu"></button>
+  </div>
+  <div class="lang-toggle" id="langToggle">
+    <button data-lang="tr" class="active">TR</button>
+    <button data-lang="en">EN</button>
+  </div>
+  <span class="save-ind" id="saveInd">✓ Kaydedildi</span>
+  <div class="spacer"></div>
+  <div class="tpl-wrap" id="tplWrap">
+    <button class="btn btn-ghost" id="tplBtn">Şablonlar ▾</button>
+    <div class="tpl-panel" id="tplPanel">
+      <div class="tpl-head">Hazır Şablonlar</div>
+      <div class="tpl-body" id="tplList"></div>
+    </div>
+  </div>
+  <div class="drafts-wrap" id="draftsWrap">
+    <button class="btn btn-ghost" id="draftsBtn">Taslaklar <span id="draftCount"></span>▾</button>
+    <div class="drafts-panel" id="draftsPanel">
+      <div class="drafts-head" id="draftsSearchWrap" style="display:none">
+        <input type="text" id="draftsSearch" placeholder="Taslakta ara…">
+      </div>
+      <div class="drafts-body" id="draftsList"></div>
+    </div>
+  </div>
+  <button class="btn btn-ghost" id="quickSaveBtn" title="Kaydet (Ctrl+S)">💾 Kaydet</button>
+  <button class="btn btn-new" onclick="newDoc()">+ Yeni Teklif</button>
+  <button class="btn btn-primary" onclick="window.print()" title="PDF (Ctrl+P)">PDF olarak indir</button>
+</div>
+
+<div class="app">
+  <!-- FORM -->
+  <div class="panel form-panel">
+    <div class="form">
+
+      <div class="group">
+        <h3>Gönderen (sen / işletmen)</h3>
+        <div class="row">
+          <label class="field"><span>İşletme / ad soyad</span><input id="fromName" value="Atölye Tasarım"></label>
+          <label class="field">
+            <span>Logo (opsiyonel)</span>
+            <div class="logo-area">
+              <img class="logo-thumb" id="logoThumb" style="display:none" alt="Logo">
+              <label class="logo-upload-lbl" id="logoLabel">
+                <input type="file" id="logoInput" accept="image/*">↑ Logo yükle
+              </label>
+              <button class="logo-rm" id="logoRm" style="display:none">✕ Kaldır</button>
+            </div>
+            <div class="logo-size-row" id="logoSizeRow" style="display:none">
+              <span>Boyut</span>
+              <input type="range" id="logoSizeSlider" min="20" max="150" value="56" step="1">
+              <span class="logo-size-val" id="logoSizeVal">56px</span>
+            </div>
+          </label>
+          <label class="field"><span>Adres ve iletişim</span><textarea id="fromMeta">Bağdat Cad. No:12, İstanbul
+0532 000 00 00 · merhaba@atolye.com</textarea></label>
+          <label class="field"><span>Vergi dairesi / VKN (opsiyonel)</span><input id="fromTax" value="Kadıköy V.D. · 1234567890"></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Alıcı (müşteri)</h3>
+        <div class="customer-row">
+          <select id="customerSelect">
+            <option value="">— Kayıtlı müşteri seç —</option>
+          </select>
+          <button class="btn-xs" id="customerSaveBtn" title="Mevcut müşteriyi kaydet">Kaydet</button>
+          <button class="btn-xs del" id="customerRmBtn" title="Seçili müşteriyi sil" style="display:none">✕</button>
+        </div>
+        <div class="row">
+          <label class="field"><span>Müşteri adı</span><input id="toName" value="Yıldız Ticaret Ltd."></label>
+          <label class="field"><span>Adres / bilgi (opsiyonel)</span><textarea id="toMeta">Atatürk Bul. No:45, Ankara</textarea></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Belge bilgileri</h3>
+        <div class="row three">
+          <label class="field"><span>Belge no</span><input id="docNo" value="2026-001"></label>
+          <label class="field"><span>Tarih</span><input id="docDate" type="date"></label>
+          <label class="field">
+            <span>Geçerlilik tarihi</span>
+            <div class="due-chips">
+              <button class="due-chip" data-days="7">+7 gün</button>
+              <button class="due-chip" data-days="14">+14 gün</button>
+              <button class="due-chip" data-days="30">+30 gün</button>
+            </div>
+            <input id="docDue" type="date">
+          </label>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <h3>Kalemler</h3>
+        </div>
+        <div class="item-col-labels">
+          <span>Adet</span><span>Birim</span><span>Birim Fiyat</span><span>KDV%</span>
+        </div>
+        <div id="items"></div>
+        <button class="add" id="addItem">+ Kalem ekle</button>
+      </div>
+
+      <div class="group">
+        <h3>İskonto / İndirim</h3>
+        <label class="discount-check">
+          <input type="checkbox" id="discountEnabled">
+          <span>İskonto uygula</span>
+        </label>
+        <div class="discount-inputs" id="discountInputs" style="display:none">
+          <div class="row two" style="margin-top:10px">
+            <label class="field"><span>Tür</span>
+              <select id="discountType">
+                <option value="percent">Yüzde (%)</option>
+                <option value="fixed">Sabit tutar</option>
+              </select>
+            </label>
+            <label class="field"><span>Değer</span>
+              <input type="number" id="discountValue" min="0" step="0.01" value="0" placeholder="0">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Ödeme Koşulları</h3>
+        <div class="chips-row" id="payChips">
+          <button class="pay-chip" data-pt="Peşin ödeme">Peşin</button>
+          <button class="pay-chip" data-pt="7 gün içinde ödeme">7 gün</button>
+          <button class="pay-chip" data-pt="15 gün içinde ödeme">15 gün</button>
+          <button class="pay-chip" data-pt="30 gün içinde ödeme">30 gün</button>
+          <button class="pay-chip" data-pt="%50 peşin, %50 teslimde">%50 / %50</button>
+        </div>
+        <label class="field">
+          <textarea id="paymentTerms" placeholder="Ödeme koşullarını buraya yazın…" style="min-height:46px"></textarea>
+        </label>
+      </div>
+
+      <div class="group">
+        <div class="group-head">
+          <h3>Varsayılan KDV (yeni kalemler)</h3>
+          <button class="vat-apply-all" id="vatApplyAll">Tümüne uygula</button>
+        </div>
+        <div class="row two">
+          <label class="field"><span>KDV oranı</span>
+            <div class="vat-wrap">
+              <div class="chips-row">
+                <button class="vat-chip" data-v="0">%0</button>
+                <button class="vat-chip" data-v="1">%1</button>
+                <button class="vat-chip" data-v="8">%8</button>
+                <button class="vat-chip" data-v="10">%10</button>
+                <button class="vat-chip" data-v="20">%20</button>
+                <button class="vat-chip" data-v="25">%25</button>
+              </div>
+              <input type="number" id="vatDefault" min="0" max="100" step="0.01" value="20" placeholder="Özel oran (%)">
+            </div>
+          </label>
+          <label class="field"><span>Para birimi</span>
+            <select id="cur">
+              <option value="₺" selected>₺ (TL)</option>
+              <option value="$">$ (USD)</option>
+              <option value="€">€ (EUR)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Banka Bilgileri (opsiyonel)</h3>
+        <div class="row">
+          <label class="field"><span>IBAN</span>
+            <input id="bankIban" placeholder="TR00 0000 0000 0000 0000 0000 00">
+          </label>
+          <div class="row two">
+            <label class="field"><span>Banka adı</span>
+              <input id="bankName" placeholder="Garanti BBVA">
+            </label>
+            <label class="field"><span>Hesap sahibi</span>
+              <input id="bankHolder" placeholder="Ad Soyad / İşletme">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>İmza / Kaşe (opsiyonel)</h3>
+        <div class="sign-area">
+          <img class="sign-thumb" id="signThumb" style="display:none" alt="İmza">
+          <label class="logo-upload-lbl" id="signLabel">
+            <input type="file" id="signInput" accept="image/*">↑ Yükle
+          </label>
+          <button class="logo-rm" id="signRm" style="display:none">✕ Kaldır</button>
+        </div>
+        <div class="logo-size-row" id="signSizeRow" style="display:none">
+          <span>Boyut</span>
+          <input type="range" id="signSizeSlider" min="30" max="150" value="80" step="1">
+          <span class="logo-size-val" id="signSizeVal">80px</span>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Notlar</h3>
+        <label class="field"><textarea id="notes" placeholder="Ek notlar, şartlar, teşekkür mesajı…"></textarea></label>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-wrap">
+    <div class="sheet" id="sheet">
+      <div class="doc-head">
+        <div class="doc-from">
+          <img class="doc-logo" id="pLogo" style="display:none" alt="">
+          <div class="name" id="pFromName"></div>
+          <div class="meta" id="pFromMeta"></div>
+          <div class="meta" id="pFromTax"></div>
+        </div>
+        <div class="doc-title">
+          <div class="kind" id="pKind">Teklif</div>
+          <div class="num"  id="pNum"></div>
+        </div>
+      </div>
+      <div class="parties">
+        <div class="party">
+          <h4 id="pBillToLabel">Alıcı</h4>
+          <div class="name" id="pToName"></div>
+          <div class="det"  id="pToMeta"></div>
+        </div>
+        <div class="dates" id="pDates"></div>
+      </div>
+      <table id="pTable">
+        <thead id="pThead"></thead>
+        <tbody id="pItems"></tbody>
+      </table>
+      <div class="totals"><table id="pTotals"></table></div>
+
+      <div class="doc-bank" id="pBank" style="display:none">
+        <h4 id="pBankLabel">Banka Bilgileri</h4>
+        <div class="bank-grid" id="pBankGrid"></div>
+      </div>
+
+      <div class="doc-payment" id="pPaymentBlock" style="display:none">
+        <h4 id="pPaymentLabel">Ödeme Koşulları</h4>
+        <p id="pPayment"></p>
+      </div>
+
+      <div class="doc-notes">
+        <h4 id="pNotesLabel">Notlar</h4>
+        <p id="pNotes"></p>
+      </div>
+
+      <div class="doc-sig" id="pSigBlock" style="display:none">
+        <div class="doc-sig-box">
+          <img id="pSign" alt="">
+          <span id="pSigLabel">İmza / Kaşe</span>
+        </div>
+      </div>
+
+      <div class="legal" id="pLegal">Bu belge resmi e-Fatura yerine geçmez; ön bilgilendirme/proforma amaçlıdır.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== LABELS (TR / EN) =====
+const L = {
+  tr:{
+    quote:"Teklif", proforma:"Proforma Fatura",
+    billTo:"Alıcı", date:"Tarih", validUntil:"Geçerlilik",
+    desc:"Açıklama", qty:"Adet", unitPrice:"Birim Fiyat", vatCol:"KDV%", amount:"Tutar",
+    subtotal:"Ara toplam", discount:"İskonto", vat:"KDV", total:"Genel toplam",
+    bankInfo:"Banka Bilgileri", ibanLbl:"IBAN", bankLbl:"Banka", holderLbl:"Hesap sahibi",
+    payTerms:"Ödeme Koşulları", notes:"Notlar", sig:"İmza / Kaşe",
+    noNotes:"Not eklenmedi.",
+    legal:"Bu belge resmi e-Fatura yerine geçmez; ön bilgilendirme/proforma amaçlıdır.",
+  },
+  en:{
+    quote:"Quote", proforma:"Proforma Invoice",
+    billTo:"Bill To", date:"Date", validUntil:"Valid Until",
+    desc:"Description", qty:"Qty", unitPrice:"Unit Price", vatCol:"VAT%", amount:"Amount",
+    subtotal:"Subtotal", discount:"Discount", vat:"VAT", total:"Total",
+    bankInfo:"Bank Details", ibanLbl:"IBAN", bankLbl:"Bank", holderLbl:"Account Holder",
+    payTerms:"Payment Terms", notes:"Notes", sig:"Signature / Stamp",
+    noNotes:"No notes added.",
+    legal:"This document is not an official invoice; for informational/proforma purposes only.",
+  },
+};
+
+// ===== STATE =====
+let kind      = "Teklif";
+let theme     = "mavi";
+let docLang   = "tr";
+let logoData  = null;
+let logoHeight= 56;
+let signData  = null;
+let signHeight= 80;
+let initialized = false;
+let items = [
+  {desc:"Web sitesi tasarımı", qty:1, unit:"Adet", price:8000, vat:20},
+  {desc:"Logo çalışması",       qty:1, unit:"Adet", price:2500, vat:20},
+];
+let discount = {enabled:false, type:"percent", value:0};
+let bank = {iban:"", bankName:"", accountHolder:""};
+
+const $ = id => document.getElementById(id);
+const iso = d => d.toISOString().slice(0,10);
+
+// ===== DOC NO AUTO-INCREMENT =====
+const DOCNO_KEY = "teklifim_docno_v1";
+function nextDocNo(){
+  const year = new Date().getFullYear();
+  let n = parseInt(localStorage.getItem(DOCNO_KEY)||"0") + 1;
+  try{ localStorage.setItem(DOCNO_KEY, n); }catch(e){}
+  return year + "-" + String(n).padStart(3,"0");
+}
+
+// ===== THEMES =====
+const THEMES = {
+  mavi:  {accent:"#3b5bdb",soft:"#eef1fd",strong:"#2742b8",surface:"#f0f2f9",line:"#dde3ef"},
+  yesil: {accent:"#0d9488",soft:"#f0fdfa",strong:"#0f766e",surface:"#effdf8",line:"#c9eddf"},
+  mor:   {accent:"#7c3aed",soft:"#f5f3ff",strong:"#6d28d9",surface:"#f6f3ff",line:"#e0d5fb"},
+  gul:   {accent:"#e11d48",soft:"#fff1f2",strong:"#be123c",surface:"#fff3f5",line:"#fbd0d9"},
+};
+function applyTheme(name, save=true){
+  theme = name;
+  const t = THEMES[name]||THEMES.mavi;
+  const rs = document.documentElement.style;
+  rs.setProperty("--accent",t.accent);
+  rs.setProperty("--accent-soft",t.soft);
+  rs.setProperty("--accent-strong",t.strong);
+  rs.setProperty("--surface",t.surface);
+  rs.setProperty("--line",t.line);
+  document.querySelectorAll(".theme-dot").forEach(d=>
+    d.classList.toggle("active",d.dataset.theme===name));
+  if(save&&initialized) schedSave();
+}
+$("themePicker").querySelectorAll(".theme-dot").forEach(b=>
+  b.addEventListener("click",()=>applyTheme(b.dataset.theme)));
+
+// ===== LANGUAGE =====
+function applyLang(lang, save=true){
+  docLang = lang;
+  document.querySelectorAll("#langToggle button").forEach(b=>
+    b.classList.toggle("active", b.dataset.lang===lang));
+  if(save&&initialized){ render(); schedSave(); }
+}
+$("langToggle").querySelectorAll("button").forEach(b=>
+  b.addEventListener("click",()=>applyLang(b.dataset.lang)));
+
+// ===== LOGO =====
+function resizeImg(file,cb){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const MAX_W=400,MAX_H=200;
+      let w=img.width,h=img.height;
+      if(w>MAX_W){h=Math.round(h*MAX_W/w);w=MAX_W;}
+      if(h>MAX_H){w=Math.round(w*MAX_H/h);h=MAX_H;}
+      const c=document.createElement("canvas");
+      c.width=w;c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      cb(c.toDataURL("image/png",.85));
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function updateLogoUI(){
+  const thumb=$("logoThumb"),rm=$("logoRm"),lbl=$("logoLabel"),row=$("logoSizeRow");
+  if(logoData){
+    thumb.src=logoData;thumb.style.display="";
+    rm.style.display="";lbl.style.display="none";row.style.display="";
+    $("logoSizeSlider").value=logoHeight;
+    $("logoSizeVal").textContent=logoHeight+"px";
+  }else{
+    thumb.style.display="none";rm.style.display="none";
+    lbl.style.display="";row.style.display="none";
+  }
+}
+$("logoInput").addEventListener("change",e=>{
+  const file=e.target.files[0];if(!file)return;
+  resizeImg(file,data=>{logoData=data;updateLogoUI();render();});
+  e.target.value="";
+});
+$("logoRm").addEventListener("click",()=>{logoData=null;updateLogoUI();render();});
+$("logoSizeSlider").addEventListener("input",e=>{
+  logoHeight=+e.target.value;
+  $("logoSizeVal").textContent=logoHeight+"px";
+  render();
+});
+
+// ===== SIGN =====
+function updateSignUI(){
+  const thumb=$("signThumb"),rm=$("signRm"),lbl=$("signLabel"),row=$("signSizeRow");
+  if(signData){
+    thumb.src=signData;thumb.style.display="";
+    rm.style.display="";lbl.style.display="none";row.style.display="";
+    $("signSizeSlider").value=signHeight;
+    $("signSizeVal").textContent=signHeight+"px";
+  }else{
+    thumb.style.display="none";rm.style.display="none";
+    lbl.style.display="";row.style.display="none";
+  }
+}
+$("signInput").addEventListener("change",e=>{
+  const file=e.target.files[0];if(!file)return;
+  resizeImg(file,data=>{signData=data;updateSignUI();render();});
+  e.target.value="";
+});
+$("signRm").addEventListener("click",()=>{signData=null;updateSignUI();render();});
+$("signSizeSlider").addEventListener("input",e=>{
+  signHeight=+e.target.value;
+  $("signSizeVal").textContent=signHeight+"px";
+  render();
+});
+
+// ===== CUSTOMERS =====
+const CUSTOMERS_KEY = "teklifim_customers_v1";
+function getCustomers(){
+  try{return JSON.parse(localStorage.getItem(CUSTOMERS_KEY))||[];}catch(e){return[];}
+}
+function renderCustomerSelect(){
+  const sel=$("customerSelect");
+  const customers=getCustomers();
+  sel.innerHTML='<option value="">— Kayıtlı müşteri seç —</option>'+
+    customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+  $("customerRmBtn").style.display="none";
+}
+function saveCustomer(){
+  const name=$("toName").value.trim();
+  if(!name){alert("Müşteri adı boş olamaz.");return;}
+  const meta=$("toMeta").value.trim();
+  const existing=getCustomers();
+  const idx=existing.findIndex(c=>c.name===name);
+  if(idx>=0){
+    if(!confirm(`"${name}" zaten kayıtlı. Üzerine yazılsın mı?`)) return;
+    existing.splice(idx,1);
+  }
+  const id=Date.now().toString();
+  existing.unshift({id,name,meta});
+  if(existing.length>50) existing.length=50;
+  try{localStorage.setItem(CUSTOMERS_KEY,JSON.stringify(existing));}catch(e){}
+  renderCustomerSelect();
+  $("customerSelect").value=id;
+  $("customerRmBtn").style.display="";
+}
+$("customerSelect").addEventListener("change",e=>{
+  const id=e.target.value;
+  $("customerRmBtn").style.display=id?"":"none";
+  if(!id) return;
+  const c=getCustomers().find(x=>x.id===id);
+  if(c){$("toName").value=c.name;$("toMeta").value=c.meta;render();}
+});
+$("customerSaveBtn").addEventListener("click",saveCustomer);
+$("customerRmBtn").addEventListener("click",()=>{
+  const id=$("customerSelect").value;
+  if(!id) return;
+  const c=getCustomers().find(x=>x.id===id);
+  if(c&&confirm(`"${c.name}" müşteri listesinden silinsin mi?`)){
+    const updated=getCustomers().filter(x=>x.id!==id);
+    try{localStorage.setItem(CUSTOMERS_KEY,JSON.stringify(updated));}catch(e){}
+    renderCustomerSelect();
+  }
+});
+
+// ===== DUE DATE CHIPS =====
+document.querySelectorAll(".due-chip").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const base=$("docDate").value?new Date($("docDate").value+"T12:00:00"):new Date();
+    base.setDate(base.getDate()+parseInt(btn.dataset.days));
+    $("docDue").value=iso(base);
+    render();
+  });
+});
+
+// ===== TEMPLATES =====
+const TEMPLATES=[
+  {id:"web-tasarim",name:"Web Tasarım",icon:"🌐",desc:"Kurumsal web sitesi tasarımı ve geliştirme",
+    items:[{desc:"Web sitesi UI/UX tasarımı",qty:1,unit:"Adet",price:8000,vat:20},{desc:"Front-end geliştirme",qty:1,unit:"Adet",price:6000,vat:20},{desc:"CMS kurulumu ve eğitimi",qty:1,unit:"Adet",price:2000,vat:20},{desc:"Domain ve hosting kurulumu",qty:1,unit:"Adet",price:500,vat:20}],
+    notes:"Teslimat süresi: 3 hafta\nRevizyon hakkı: 2 tur",paymentTerms:"%50 peşin, %50 teslimde"},
+  {id:"logo-kimlik",name:"Logo & Kurumsal Kimlik",icon:"✏️",desc:"Logo tasarımı ve marka kimlik paketi",
+    items:[{desc:"Logo tasarımı (3 konsept)",qty:1,unit:"Adet",price:3500,vat:20},{desc:"Kurumsal kimlik rehberi",qty:1,unit:"Adet",price:1500,vat:20},{desc:"Kartvizit tasarımı",qty:1,unit:"Adet",price:500,vat:20},{desc:"Sosyal medya profil görselleri",qty:1,unit:"Adet",price:500,vat:20}],
+    notes:"Teslimat: AI, EPS, PNG, PDF formatlarında\nRevizyon hakkı: 3 tur",paymentTerms:"%50 peşin, %50 teslimde"},
+  {id:"sosyal-medya",name:"Sosyal Medya Yönetimi",icon:"📱",desc:"Aylık sosyal medya içerik ve yönetim paketi",
+    items:[{desc:"Strateji ve içerik planlaması",qty:1,unit:"Ay",price:2000,vat:20},{desc:"Grafik ve görsel üretimi",qty:20,unit:"Adet",price:150,vat:20},{desc:"Yayın ve topluluk yönetimi",qty:1,unit:"Ay",price:1500,vat:20},{desc:"Aylık performans raporu",qty:1,unit:"Adet",price:500,vat:20}],
+    notes:"Minimum sözleşme: 3 ay\nKanallar: Instagram, Facebook, LinkedIn",paymentTerms:"30 gün içinde ödeme"},
+  {id:"yazilim",name:"Yazılım Geliştirme",icon:"💻",desc:"Özel yazılım veya mobil uygulama geliştirme",
+    items:[{desc:"Analiz ve teknik tasarım",qty:8,unit:"Saat",price:500,vat:20},{desc:"Back-end geliştirme",qty:40,unit:"Saat",price:600,vat:20},{desc:"Mobil uygulama (iOS + Android)",qty:40,unit:"Saat",price:700,vat:20},{desc:"Test ve hata giderme",qty:10,unit:"Saat",price:400,vat:20}],
+    notes:"Metodoloji: Agile / haftalık sprint",paymentTerms:"%50 peşin, %50 teslimde"},
+  {id:"danismanlik",name:"Danışmanlık",icon:"🎯",desc:"Saat bazlı danışmanlık veya koçluk",
+    items:[{desc:"Danışmanlık görüşmesi",qty:5,unit:"Saat",price:800,vat:20},{desc:"Raporlama ve aksiyon planı",qty:1,unit:"Adet",price:1000,vat:20}],
+    notes:"Görüşmeler online veya yüz yüze yapılabilir.",paymentTerms:"Peşin ödeme"},
+  {id:"fotograf",name:"Fotoğraf & Video",icon:"📷",desc:"Ürün veya etkinlik fotoğraf ve video çekimi",
+    items:[{desc:"Yarım günlük fotoğraf çekimi",qty:1,unit:"Gün",price:4000,vat:20},{desc:"Fotoğraf seçim ve rötuş",qty:30,unit:"Adet",price:50,vat:20},{desc:"Kısa tanıtım videosu (1–2 dk)",qty:1,unit:"Adet",price:5000,vat:20}],
+    notes:"Teslim süresi: 5 iş günü",paymentTerms:"%50 peşin, %50 teslimde"},
+  {id:"egitim",name:"Eğitim & Atölye",icon:"🎓",desc:"Online veya yüz yüze eğitim / workshop",
+    items:[{desc:"Eğitim hazırlık ve materyal",qty:1,unit:"Adet",price:1500,vat:20},{desc:"Online eğitim (canlı oturum)",qty:4,unit:"Saat",price:600,vat:20},{desc:"Katılım sertifikası",qty:1,unit:"Adet",price:0,vat:0}],
+    notes:"Platform: Zoom / Google Meet",paymentTerms:"Peşin ödeme"},
+  {id:"seo-icerik",name:"SEO & İçerik",icon:"📝",desc:"SEO uyumlu içerik üretimi ve optimizasyon",
+    items:[{desc:"SEO denetimi ve anahtar kelime analizi",qty:1,unit:"Adet",price:2000,vat:20},{desc:"SEO uyumlu blog yazısı",qty:4,unit:"Adet",price:500,vat:20},{desc:"Teknik SEO düzenleme",qty:1,unit:"Adet",price:1500,vat:20},{desc:"Aylık raporlama",qty:1,unit:"Ay",price:800,vat:20}],
+    notes:"Hedef: Google ilk sayfa konumlandırması",paymentTerms:"30 gün içinde ödeme"},
+];
+
+function renderTplList(){
+  const list=$("tplList");
+  list.innerHTML=TEMPLATES.map(t=>`
+    <div class="tpl-item" data-id="${t.id}">
+      <div class="tpl-icon">${t.icon}</div>
+      <div><div class="tpl-name">${escapeHtml(t.name)}</div>
+      <div class="tpl-desc">${escapeHtml(t.desc)}</div></div>
+    </div>`).join("");
+  list.querySelectorAll(".tpl-item").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const tpl=TEMPLATES.find(t=>t.id===el.dataset.id);
+      if(tpl) applyTemplate(tpl);
+    });
+  });
+}
+function applyTemplate(tpl){
+  if(!confirm(`"${tpl.name}" şablonu uygulanacak.\nMevcut kalemler ve notlar değişecek. Devam edilsin mi?`)) return;
+  items=tpl.items.map(it=>({...it}));
+  if(tpl.notes) $("notes").value=tpl.notes;
+  if(tpl.paymentTerms) $("paymentTerms").value=tpl.paymentTerms;
+  updatePayChips();renderItemRows();updateVatChips();render();closeTplPanel();
+}
+function closeTplPanel(){$("tplPanel").classList.remove("open");}
+$("tplBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  if(!$("tplPanel").classList.contains("open")) renderTplList();
+  $("tplPanel").classList.toggle("open");
+  closeDraftsPanel();
+});
+document.addEventListener("click",e=>{
+  if(!$("tplWrap").contains(e.target)) closeTplPanel();
+});
+
+// ===== DRAFTS =====
+const DRAFTS_KEY="teklifim_drafts_v1";
+function getDrafts(){
+  try{return JSON.parse(localStorage.getItem(DRAFTS_KEY))||[];}catch(e){return[];}
+}
+function saveDraft(name){
+  try{
+    const drafts=getDrafts();
+    const id=Date.now().toString();
+    drafts.unshift({id,name,savedAt:new Date().toISOString(),state:captureState()});
+    if(drafts.length>30) drafts.length=30;
+    localStorage.setItem(DRAFTS_KEY,JSON.stringify(drafts));
+    renderDraftsList();showSaved();
+  }catch(e){}
+}
+function deleteDraft(id){
+  const drafts=getDrafts().filter(x=>x.id!==id);
+  try{localStorage.setItem(DRAFTS_KEY,JSON.stringify(drafts));}catch(e){}
+  renderDraftsList();
+}
+function renameDraft(id, newName){
+  const drafts=getDrafts();
+  const d=drafts.find(x=>x.id===id);
+  if(d){d.name=newName;try{localStorage.setItem(DRAFTS_KEY,JSON.stringify(drafts));}catch(e){}}
+}
+function quickSave(){
+  const name=($("toName").value.trim()||"İsimsiz")
+    +($("docNo").value?" · "+$("docNo").value:"")
+    +" · "+trDate($("docDate").value);
+  saveDraft(name);
+}
+$("quickSaveBtn").addEventListener("click",quickSave);
+
+function renderDraftsList(){
+  const allDrafts=getDrafts();
+  const searchVal=($("draftsSearch")||{}).value||"";
+  const q=searchVal.trim().toLowerCase();
+  const drafts=q?allDrafts.filter(d=>d.name.toLowerCase().includes(q)):allDrafts;
+  $("draftsSearchWrap").style.display=allDrafts.length>=4?"":"none";
+  const list=$("draftsList");
+  const count=$("draftCount");
+  count.textContent=allDrafts.length?`(${allDrafts.length}) `:"";
+  if(!drafts.length){
+    list.innerHTML=`<div class="drafts-empty">${q?"Eşleşen taslak bulunamadı.":"Henüz kaydedilmiş taslak yok."}</div>`;
+    return;
+  }
+  list.innerHTML=drafts.map(d=>{
+    const dt=new Date(d.savedAt);
+    const label=dt.toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"})
+      +" "+dt.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+    return `<div class="draft-item" data-id="${d.id}">
+      <div class="draft-info">
+        <div class="draft-name" title="Çift tıkla → yeniden adlandır">${escapeHtml(d.name)}</div>
+        <div class="draft-date">${label}</div>
+      </div>
+      <button class="draft-rm" data-id="${d.id}" title="Sil">×</button>
+    </div>`;
+  }).join("");
+  list.querySelectorAll(".draft-item").forEach(el=>{
+    el.addEventListener("click",e=>{
+      if(e.target.classList.contains("draft-rm")) return;
+      const d=getDrafts().find(x=>x.id===el.dataset.id);
+      if(d){applyState(d.state);closeDraftsPanel();}
+    });
+    const nameEl=el.querySelector(".draft-name");
+    nameEl.addEventListener("dblclick",e=>{
+      e.stopPropagation();
+      const id=el.dataset.id;
+      const oldName=nameEl.textContent;
+      const inp=document.createElement("input");
+      inp.className="draft-rename-input";
+      inp.value=oldName;
+      nameEl.replaceWith(inp);
+      inp.focus();inp.select();
+      const commit=()=>{
+        const n=inp.value.trim()||oldName;
+        renameDraft(id,n);
+        renderDraftsList();
+      };
+      inp.addEventListener("blur",commit);
+      inp.addEventListener("keydown",e2=>{
+        if(e2.key==="Enter"){inp.blur();}
+        if(e2.key==="Escape"){renderDraftsList();}
+        e2.stopPropagation();
+      });
+    });
+  });
+  list.querySelectorAll(".draft-rm").forEach(btn=>{
+    btn.addEventListener("click",e=>{
+      e.stopPropagation();
+      deleteDraft(btn.dataset.id);
+    });
+  });
+}
+function closeDraftsPanel(){$("draftsPanel").classList.remove("open");}
+$("draftsBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  $("draftsPanel").classList.toggle("open");
+  closeTplPanel();
+  if($("draftsPanel").classList.contains("open")) renderDraftsList();
+});
+document.addEventListener("click",e=>{
+  if(!$("draftsWrap").contains(e.target)) closeDraftsPanel();
+});
+$("draftsSearch").addEventListener("input",renderDraftsList);
+
+// ===== KEYBOARD SHORTCUTS =====
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();quickSave();}
+  if((e.ctrlKey||e.metaKey)&&e.key==="p"){e.preventDefault();window.print();}
+});
+
+// ===== PAYMENT CHIPS =====
+function updatePayChips(){
+  const val=$("paymentTerms").value.trim();
+  document.querySelectorAll(".pay-chip").forEach(c=>
+    c.classList.toggle("active",c.dataset.pt===val));
+}
+document.querySelectorAll(".pay-chip").forEach(c=>{
+  c.addEventListener("click",()=>{
+    $("paymentTerms").value=c.dataset.pt;updatePayChips();render();
+  });
+});
+$("paymentTerms").addEventListener("input",()=>{updatePayChips();render();});
+
+// ===== BANK =====
+function updateBankState(){
+  bank.iban=$("bankIban").value;
+  bank.bankName=$("bankName").value;
+  bank.accountHolder=$("bankHolder").value;
+  render();
+}
+["bankIban","bankName","bankHolder"].forEach(id=>$(id).addEventListener("input",updateBankState));
+
+// ===== SAVE / LOAD (auto) =====
+const SAVE_KEY="teklifim_v2";
+let saveTimer=null;
+function schedSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveState,800);}
+function captureState(){
+  return{
+    kind,theme,docLang,logoData,logoHeight,signData,signHeight,
+    items:JSON.parse(JSON.stringify(items)),discount,bank:{...bank},
+    fromName:$("fromName").value,fromMeta:$("fromMeta").value,fromTax:$("fromTax").value,
+    toName:$("toName").value,toMeta:$("toMeta").value,
+    docNo:$("docNo").value,docDate:$("docDate").value,docDue:$("docDue").value,
+    vatDefault:$("vatDefault").value,cur:$("cur").value,
+    paymentTerms:$("paymentTerms").value,notes:$("notes").value,
+  };
+}
+function applyState(s){
+  if(!s) return;
+  if(s.items&&s.items.length) items=s.items;
+  if(s.discount) discount=s.discount;
+  if(s.bank){
+    bank={iban:s.bank.iban||"",bankName:s.bank.bankName||"",accountHolder:s.bank.accountHolder||""};
+    $("bankIban").value=bank.iban;$("bankName").value=bank.bankName;$("bankHolder").value=bank.accountHolder;
+  }
+  if(s.fromName!==undefined) $("fromName").value=s.fromName;
+  if(s.fromMeta!==undefined) $("fromMeta").value=s.fromMeta;
+  if(s.fromTax !==undefined) $("fromTax").value =s.fromTax;
+  if(s.toName  !==undefined) $("toName").value  =s.toName;
+  if(s.toMeta  !==undefined) $("toMeta").value  =s.toMeta;
+  if(s.docNo   !==undefined) $("docNo").value   =s.docNo;
+  if(s.docDate !==undefined) $("docDate").value =s.docDate;
+  if(s.docDue  !==undefined) $("docDue").value  =s.docDue;
+  if(s.vatDefault!==undefined) $("vatDefault").value=s.vatDefault;
+  if(s.cur     !==undefined) $("cur").value     =s.cur;
+  if(s.paymentTerms!==undefined) $("paymentTerms").value=s.paymentTerms;
+  else $("paymentTerms").value="";
+  if(s.notes   !==undefined) $("notes").value   =s.notes;
+  if(s.kind){
+    kind=s.kind;
+    document.querySelectorAll("#kindToggle button").forEach(b=>
+      b.classList.toggle("active",b.dataset.kind===kind));
+  }
+  if(s.theme) applyTheme(s.theme,false);
+  if(s.docLang) applyLang(s.docLang,false);
+  if(s.logoHeight) logoHeight=s.logoHeight;
+  logoData=s.logoData||null;
+  if(s.signHeight) signHeight=s.signHeight;
+  signData=s.signData||null;
+  updateLogoUI();updateSignUI();updateDiscountUI();updatePayChips();
+  renderItemRows();updateVatChips();render();
+}
+function saveState(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(captureState()));showSaved();}catch(e){}
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    applyState(JSON.parse(raw));return true;
+  }catch(e){return false;}
+}
+function showSaved(){
+  const el=$("saveInd");
+  el.classList.add("show");clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove("show"),2000);
+}
+function newDoc(){
+  if(!confirm("Yeni teklif oluşturulsun mu? Kaydedilmemiş değişiklikler kaybolabilir.")) return;
+  const today=new Date(),due=new Date();
+  due.setDate(today.getDate()+7);
+  const prevKind=kind,prevTheme=theme,prevLang=docLang;
+  const prevVat=$("vatDefault").value,prevCur=$("cur").value;
+  items=[{desc:"",qty:1,unit:"Adet",price:0,vat:Number(prevVat)||20}];
+  discount={enabled:false,type:"percent",value:0};
+  bank={iban:"",bankName:"",accountHolder:""};
+  signData=null;signHeight=80;logoData=null;logoHeight=56;
+  $("fromName").value="";$("fromMeta").value="";$("fromTax").value="";
+  $("toName").value="";$("toMeta").value="";
+  $("docNo").value=nextDocNo();
+  $("docDate").value=iso(today);$("docDue").value=iso(due);
+  $("notes").value="";$("paymentTerms").value="";
+  $("bankIban").value="";$("bankName").value="";$("bankHolder").value="";
+  $("vatDefault").value=prevVat;$("cur").value=prevCur;
+  kind=prevKind;
+  document.querySelectorAll("#kindToggle button").forEach(b=>
+    b.classList.toggle("active",b.dataset.kind===kind));
+  applyLang(prevLang,false);
+  updateLogoUI();updateSignUI();updateDiscountUI();updatePayChips();
+  renderItemRows();updateVatChips();render();
+}
+
+// ===== HELPERS =====
+function money(n){
+  const cur=$("cur").value;
+  const num=(Number(n)||0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+  return cur+" "+num;
+}
+function trDate(v){
+  if(!v)return "—";
+  const[y,m,d]=v.split("-");return d+"."+m+"."+y;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+
+// ===== ITEM ROWS =====
+const UNITS=["","Adet","Saat","Gün","Ay","m²","m³","kg","km","Paket"];
+const VATS=[0,1,8,10,20,25];
+function unitOptions(sel){
+  return UNITS.map(u=>`<option value="${u}"${u===sel?" selected":""}>${u||"—"}</option>`).join("");
+}
+function vatOptions(sel){
+  return VATS.map(v=>`<option value="${v}"${v===Number(sel)?" selected":""}>${v===0?"%0 KDV yok":"%"+v}</option>`).join("");
+}
+function renderItemRows(){
+  const box=$("items");
+  box.innerHTML="";
+  items.forEach((it,i)=>{
+    const div=document.createElement("div");
+    div.className="item";
+    div.innerHTML=`
+      <div class="item-line1">
+        <input data-i="${i}" data-k="desc" value="${escapeHtml(it.desc)}" placeholder="Hizmet / ürün açıklaması">
+        <button class="mv" data-mv="up" data-i="${i}" title="Yukarı taşı" ${i===0?"disabled":""}>↑</button>
+        <button class="mv" data-mv="dn" data-i="${i}" title="Aşağı taşı" ${i===items.length-1?"disabled":""}>↓</button>
+        <button class="cp" data-cp="${i}" title="Çoğalt">⊕</button>
+        <button class="rm" data-rm="${i}" title="Kaldır">×</button>
+      </div>
+      <div class="item-line2">
+        <input data-i="${i}" data-k="qty" type="number" min="0" step="1" value="${it.qty}" placeholder="Adet">
+        <select data-i="${i}" data-k="unit">${unitOptions(it.unit)}</select>
+        <input data-i="${i}" data-k="price" type="number" min="0" step="0.01" value="${it.price}" placeholder="Fiyat">
+        <select data-i="${i}" data-k="vat">${vatOptions(it.vat)}</select>
+      </div>`;
+    box.appendChild(div);
+  });
+  box.querySelectorAll("input,select").forEach(el=>{
+    el.addEventListener("input",e=>{
+      const i=+e.target.dataset.i,k=e.target.dataset.k;
+      if(k==="desc"||k==="unit") items[i][k]=e.target.value;
+      else items[i][k]=Number(e.target.value)||0;
+      render();
+    });
+  });
+  box.querySelectorAll(".mv").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      if(btn.disabled) return;
+      const i=+btn.dataset.i,dir=btn.dataset.mv;
+      if(dir==="up"&&i>0)[items[i-1],items[i]]=[items[i],items[i-1]];
+      else if(dir==="dn"&&i<items.length-1)[items[i],items[i+1]]=[items[i+1],items[i]];
+      renderItemRows();render();
+    });
+  });
+  box.querySelectorAll(".cp").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const i=+btn.dataset.cp;
+      items.splice(i+1,0,{...items[i]});
+      renderItemRows();render();
+    });
+  });
+  box.querySelectorAll(".rm").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      items.splice(+btn.dataset.rm,1);
+      if(!items.length) items.push({desc:"",qty:1,unit:"Adet",price:0,vat:Number($("vatDefault").value)||20});
+      renderItemRows();render();
+    });
+  });
+}
+
+// ===== DISCOUNT UI =====
+function updateDiscountUI(){
+  $("discountEnabled").checked=discount.enabled;
+  $("discountInputs").style.display=discount.enabled?"":"none";
+  if(discount.type) $("discountType").value=discount.type;
+  if(discount.value!==undefined) $("discountValue").value=discount.value;
+}
+$("discountEnabled").addEventListener("change",e=>{
+  discount.enabled=e.target.checked;
+  $("discountInputs").style.display=discount.enabled?"":"none";render();
+});
+$("discountType").addEventListener("input",e=>{discount.type=e.target.value;render();});
+$("discountValue").addEventListener("input",e=>{discount.value=Number(e.target.value)||0;render();});
+
+// ===== VAT CHIPS =====
+function updateVatChips(){
+  const val=parseFloat($("vatDefault").value)||0;
+  document.querySelectorAll(".vat-chip").forEach(c=>
+    c.classList.toggle("active",parseFloat(c.dataset.v)===val));
+}
+document.querySelectorAll(".vat-chip").forEach(c=>{
+  c.addEventListener("click",()=>{$("vatDefault").value=c.dataset.v;updateVatChips();render();});
+});
+$("vatDefault").addEventListener("input",updateVatChips);
+$("vatApplyAll").addEventListener("click",()=>{
+  const v=Number($("vatDefault").value)||0;
+  items.forEach(it=>it.vat=v);renderItemRows();render();
+});
+
+// ===== RENDER PREVIEW =====
+function render(){
+  const l=L[docLang]||L.tr;
+  const kindLabel=kind==="Teklif"?l.quote:l.proforma;
+
+  $("pKind").textContent=kindLabel;
+  $("pFromName").textContent=$("fromName").value||"—";
+  $("pFromMeta").textContent=$("fromMeta").value;
+  $("pFromTax").textContent=$("fromTax").value;
+  $("pNum").textContent=$("docNo").value?kindLabel+" No: "+$("docNo").value:"";
+  $("pBillToLabel").textContent=l.billTo;
+  $("pToName").textContent=$("toName").value||"—";
+  $("pToMeta").textContent=$("toMeta").value;
+  $("pDates").innerHTML=`${l.date}: <b>${trDate($("docDate").value)}</b><br>${l.validUntil}: <b>${trDate($("docDue").value)}</b>`;
+
+  // logo
+  const pLogo=$("pLogo");
+  if(logoData){
+    pLogo.src=logoData;pLogo.style.display="block";
+    pLogo.style.maxHeight=logoHeight+"px";
+    pLogo.style.maxWidth=(logoHeight*3)+"px";
+  }else pLogo.style.display="none";
+
+  // ---- calc totals ----
+  let sub=0;const vatGroups={};
+  items.forEach(it=>{
+    const line=(Number(it.qty)||0)*(Number(it.price)||0);
+    sub+=line;
+    const v=Number(it.vat)||0;
+    vatGroups[v]=(vatGroups[v]||0)+line;
+  });
+  let discountAmt=0,discountLabel="";
+  if(discount.enabled&&Number(discount.value)>0){
+    if(discount.type==="percent"){
+      discountAmt=sub*Number(discount.value)/100;
+      discountLabel=`${l.discount} (%${discount.value})`;
+    }else{
+      discountAmt=Math.min(Number(discount.value),sub);
+      discountLabel=l.discount;
+    }
+  }
+  const discountRatio=sub>0?discountAmt/sub:0;
+  const vatAmounts={};let totalVat=0;
+  Object.entries(vatGroups).forEach(([rate,amount])=>{
+    const r=+rate;
+    if(r>0){
+      const discounted=amount*(1-discountRatio);
+      vatAmounts[r]=discounted*r/100;totalVat+=vatAmounts[r];
+    }
+  });
+  const total=sub-discountAmt+totalVat;
+  const nonZeroRates=Object.keys(vatGroups).map(Number).filter(r=>r>0);
+  const mixedVAT=nonZeroRates.length>1;
+
+  // ---- preview table ----
+  $("pThead").innerHTML=`<tr>
+    <th>${l.desc}</th>
+    <th class="r">${l.qty}</th>
+    <th class="r">${l.unitPrice}</th>
+    ${mixedVAT?`<th class="r">${l.vatCol}`+`</th>`:""}
+    <th class="r">${l.amount}</th>
+  </tr>`;
+  const tb=$("pItems");tb.innerHTML="";
+  items.forEach(it=>{
+    const line=(Number(it.qty)||0)*(Number(it.price)||0);
+    const unitLabel=it.unit&&it.unit!=="Adet"?` <span style="color:var(--ink-soft);font-size:11px">${escapeHtml(it.unit)}</span>`:"";
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="desc">${escapeHtml(it.desc||"—")}</td>
+      <td class="r">${it.qty}${unitLabel}</td>
+      <td class="r">${money(it.price)}</td>
+      ${mixedVAT?`<td class="r">${it.vat>0?"%"+it.vat:"—"}</td>`:""}
+      <td class="r">${money(line)}</td>`;
+    tb.appendChild(tr);
+  });
+
+  // ---- totals ----
+  const pt=$("pTotals");
+  let rows=`<tr><td class="lbl">${l.subtotal}</td><td class="val">${money(sub)}</td></tr>`;
+  if(discountAmt>0){
+    rows+=`<tr class="discount-row"><td class="lbl">${escapeHtml(discountLabel)}</td>
+      <td class="val">− ${money(discountAmt)}</td></tr>`;
+  }
+  if(discountAmt>0&&totalVat>0) rows+=`<tr class="sep"><td colspan="2"></td></tr>`;
+  if(mixedVAT){
+    nonZeroRates.sort((a,b)=>a-b).forEach(r=>{
+      if(vatAmounts[r]>0)
+        rows+=`<tr><td class="lbl">${l.vat} (%${r})</td><td class="val">${money(vatAmounts[r])}</td></tr>`;
+    });
+  }else if(nonZeroRates.length===1&&totalVat>0){
+    rows+=`<tr><td class="lbl">${l.vat} (%${nonZeroRates[0]})</td><td class="val">${money(totalVat)}</td></tr>`;
+  }
+  rows+=`<tr class="grand"><td class="lbl">${l.total}</td><td class="val">${money(total)}</td></tr>`;
+  pt.innerHTML=rows;
+
+  // ---- bank info ----
+  const hasBank=bank.iban||bank.bankName||bank.accountHolder;
+  $("pBank").style.display=hasBank?"":"none";
+  $("pBankLabel").textContent=l.bankInfo;
+  if(hasBank){
+    let grid="";
+    if(bank.iban) grid+=`<span class="bl">${l.ibanLbl}</span><span class="bv">${escapeHtml(bank.iban)}</span>`;
+    if(bank.bankName) grid+=`<span class="bl">${l.bankLbl}</span><span class="bv">${escapeHtml(bank.bankName)}</span>`;
+    if(bank.accountHolder) grid+=`<span class="bl">${l.holderLbl}</span><span class="bv">${escapeHtml(bank.accountHolder)}</span>`;
+    $("pBankGrid").innerHTML=grid;
+  }
+
+  // ---- payment terms ----
+  const ptVal=$("paymentTerms").value.trim();
+  $("pPaymentBlock").style.display=ptVal?"":"none";
+  $("pPaymentLabel").textContent=l.payTerms;
+  if(ptVal) $("pPayment").textContent=ptVal;
+
+  // ---- notes ----
+  $("pNotesLabel").textContent=l.notes;
+  const notes=$("notes").value.trim();
+  $("pNotes").innerHTML=notes?escapeHtml(notes):`<span class="empty-note">${l.noNotes}</span>`;
+
+  // ---- signature ----
+  $("pSigBlock").style.display=signData?"":"none";
+  $("pSigLabel").textContent=l.sig;
+  if(signData){
+    const pSign=$("pSign");
+    pSign.src=signData;
+    pSign.style.maxHeight=signHeight+"px";
+    pSign.style.maxWidth=(signHeight*2)+"px";
+  }
+
+  // ---- legal ----
+  $("pLegal").textContent=l.legal;
+
+  if(initialized) schedSave();
+}
+
+// ===== BIND SIMPLE INPUTS =====
+["fromName","fromMeta","fromTax","toName","toMeta","docNo","docDate","docDue","cur","notes"]
+  .forEach(id=>$(id).addEventListener("input",render));
+
+$("kindToggle").querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    $("kindToggle").querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");kind=b.dataset.kind;render();
+  });
+});
+$("addItem").addEventListener("click",()=>{
+  items.push({desc:"",qty:1,unit:"Adet",price:0,vat:Number($("vatDefault").value)||20});
+  renderItemRows();render();
+});
+
+// ===== INIT =====
+const today=new Date(),due=new Date();
+due.setDate(today.getDate()+7);
+$("docDate").value=iso(today);
+$("docDue").value=iso(due);
+if(!localStorage.getItem(DOCNO_KEY)) localStorage.setItem(DOCNO_KEY,"1");
+
+const loaded=loadState();
+if(!loaded){
+  const yr=new Date().getFullYear();
+  $("docNo").value=yr+"-"+String(parseInt(localStorage.getItem(DOCNO_KEY)||"1")).padStart(3,"0");
+}
+
+renderCustomerSelect();
+renderItemRows();
+updateDiscountUI();
+updateSignUI();
+updatePayChips();
+updateVatChips();
+render();
+initialized=true;
+</script>
+</body>
+</html>
